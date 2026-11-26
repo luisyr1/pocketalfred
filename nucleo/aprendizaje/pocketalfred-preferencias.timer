@@ -1,0 +1,15 @@
+# Temporizador de usuario: una vez al día (y al arrancar la sesión si se perdió alguna).
+# No es un sondeo: systemd despierta una vez al día. Lo instala instalar/09-aprendizaje.sh,
+# pero solo se activa con 09-aprendizaje.sh --activar:
+#   systemctl --user enable --now pocketalfred-preferencias.timer
+# Desactivar: systemctl --user disable --now pocketalfred-preferencias.timer
+[Unit]
+Description=pocketAlfred: preferencias de las tarjetas, una vez al día
+
+[Timer]
+OnCalendar=daily
+RandomizedDelaySec=30min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

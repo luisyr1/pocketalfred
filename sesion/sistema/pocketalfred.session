@@ -1,0 +1,8 @@
+[GNOME Session]
+Name=pocketAlfred
+# Calcado de phrog.session. A la par con el drop-in session.conf de
+# systemd/ (el de la unidad gnome-session de esta sesión).
+# De gnome-settings-daemon solo lo que funciona sin Phosh: ni Power ni
+# MediaKeys (necesitan las interfaces de Mutter y de GNOME Shell que da Phosh
+# y toman el inhibidor del botón de encendido), ni Sound.
+RequiredComponents=org.pocketalfred.Shell;org.gnome.SettingsDaemon.Rfkill;org.gnome.SettingsDaemon.Datetime;org.gnome.SettingsDaemon.Housekeeping;org.gnome.SettingsDaemon.Wwan;sm.puri.OSK0;

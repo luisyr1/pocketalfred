@@ -1,0 +1,30 @@
+# Unidad de usuario de systemd; la arranca gnome-session en la sesión
+# pocketalfred. Calcada de mobi.phosh.Phrog.service.
+
+[Unit]
+Description=pocketAlfred, el shell (QML)
+After=gnome-session-manager.target
+
+Requisite=gnome-session-initialized.target
+PartOf=gnome-session-initialized.target
+Before=gnome-session-initialized.target
+
+# Recuperación: si el shell se cae 3 veces en 15 s, se cierra la sesión
+# (gnome-session sale, phoc sale y greetd vuelve a la pantalla de acceso).
+# Mientras se reinicia, phoc tapa la pantalla con su escudo y no deja tocar.
+StartLimitIntervalSec=15s
+StartLimitBurst=3
+
+OnFailure=gnome-session-shutdown.target
+OnFailureJobMode=replace-irreversibly
+CollectMode=inactive-or-failed
+RefuseManualStart=on
+RefuseManualStop=on
+
+[Service]
+Type=simple
+# El sonido de esta unidad y de sus hijos va al servidor del usuario. Solo el
+# teclado en pantalla arranca mudo (org.pocketalfred.Teclado.service).
+ExecStart=%h/.local/lib/pocketalfred/sesion/pocketalfred-shell
+Restart=on-failure
+Slice=session.slice

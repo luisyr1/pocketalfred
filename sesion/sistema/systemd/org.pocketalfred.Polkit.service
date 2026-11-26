@@ -1,0 +1,21 @@
+# Agente de polkit de la sesión pocketAlfred: el diálogo "Autenticación
+# necesaria" cuando un programa pide permisos de administrador (pkexec, apk...).
+# Es el de MATE (paquete mate-polkit); su autostart es OnlyShowIn=MATE, así
+# que en Phosh no arranca. Se desactiva con agente_polkit = no en sesion.conf.
+
+[Unit]
+Description=pocketAlfred, diálogo de contraseña de administrador (polkit)
+After=gnome-session-initialized.target
+PartOf=gnome-session-initialized.target
+CollectMode=inactive-or-failed
+ConditionPathExists=/usr/libexec/polkit-mate-authentication-agent-1
+
+[Service]
+Slice=session.slice
+Type=simple
+# El sonido de esta unidad y de sus hijos va al servidor del usuario. Solo el
+# teclado en pantalla arranca mudo (org.pocketalfred.Teclado.service).
+ExecCondition=/bin/sh %h/.local/lib/pocketalfred/sesion/conf.sh --si agente_polkit si
+ExecStart=/usr/libexec/polkit-mate-authentication-agent-1
+Restart=on-failure
+RestartSec=2s

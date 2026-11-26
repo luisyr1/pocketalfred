@@ -1,0 +1,4 @@
+#!/bin/sh
+# Gancho commit-msg de pocketAlfred: revisa el mensaje del commit (datos personales, secretos).
+raiz=$(git rev-parse --show-toplevel) || exit 1
+exec sh "$raiz/herramientas/comprobar-privacidad.sh" --mensaje "$1" "$raiz"

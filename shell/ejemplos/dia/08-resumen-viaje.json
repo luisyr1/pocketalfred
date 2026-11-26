@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "hora": "2026-01-16T10:30:00+01:00",
+  "titulo": "Resumen del viaje para el equipo",
+  "detalle": "Borrador para revisar a la vuelta",
+  "origen": "agente",
+  "agente": "Viajes",
+  "estado": "previsto",
+  "creada": "2026-01-15T15:00:00+01:00"
+}

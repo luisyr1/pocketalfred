@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=pocketAlfred
+Comment=Sesión de pocketAlfred sobre phoc (prototipo)
+Exec=/usr/local/bin/pocketalfred-session
+Type=Application
+# Nunca GNOME ni Phosh: con ellos arrancarían por autostart gsd-power,
+# gsd-media-keys (que sin Phosh no funcionan y se quedan el botón de
+# encendido) y el tour de Phosh.
+DesktopNames=pocketAlfred;

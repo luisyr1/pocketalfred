@@ -1,0 +1,13 @@
+[Unit]
+Description=pocketAlfred
+DefaultDependencies=no
+
+Requisite=gnome-session-initialized.target
+PartOf=gnome-session-initialized.target
+Before=gnome-session-initialized.target
+
+Requires=org.pocketalfred.Shell.service
+After=org.pocketalfred.Shell.service
+# El ayudante (escudo de phoc, estado del sistema, notificaciones) va aparte:
+# si el shell se reinicia, las notificaciones siguen.
+Wants=org.pocketalfred.Ayudante.service

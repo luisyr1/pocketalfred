@@ -1,0 +1,18 @@
+# Fragmento para ~/.hermes/config.yaml: registra el servidor MCP "telefono" de
+# pocketAlfred (stdio). Lo instala instalar/04-nucleo.sh. Si config.yaml ya
+# tiene una clave mcp_servers:, añade solo la entrada "telefono" debajo.
+#
+# Hermes arranca el proceso al iniciar (hermes chat, hermes -z, hermes gateway)
+# y expone la herramienta como mcp__telefono__crear_tarjeta (dos guiones bajos
+# a cada lado de "telefono"). ${userHome} lo
+# resuelve Hermes (el home del usuario); HOME y PATH llegan al servidor, así
+# que las tarjetas van a ~/.local/share/pocketalfred/tarjetas/.
+# Comprobar sin modelo:      hermes mcp test telefono
+# Recargar en una sesión:    /reload-mcp
+mcp_servers:
+  telefono:
+    command: "python3"
+    args: ["-I", "${userHome}/.local/lib/pocketalfred/nucleo/servidor_mcp.py"]
+    # Solo las herramientas que existen; las nuevas se habilitan a mano.
+    tools:
+      include: ["crear_tarjeta", "anotar_en_dia", "listar_apps", "abrir_app"]

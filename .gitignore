@@ -1,0 +1,76 @@
+# Primera barrera de privacidad (ver docs/PRIVACIDAD.md). Los datos de ejecución viven fuera del
+# repo; esto es por si algo acaba aquí por error. El gancho pre-commit repite estas reglas para
+# los ficheros añadidos con git add -f.
+
+# Hermes Agent: memoria, skills aprendidas, credenciales y sesiones
+.hermes/
+memoria/
+memories/
+sessions/
+conversaciones/
+datos/
+capturas/
+
+# Credenciales y claves
+.env
+.env.*
+*.env
+auth.json
+credentials*
+.credentials*
+*.pem
+*.key
+id_rsa*
+id_ed25519*
+known_hosts
+# Tokens: no se ignora "*token*" entero porque taparía código legítimo (tokens.py,
+# ContadorTokens.qml). Se ignoran los ficheros de datos con "token" en el nombre.
+*.token
+token
+tokens
+.token*
+*token*.json
+*token*.txt
+*token*.yaml
+*token*.yml
+
+# Bases de datos y registros
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+*.sqlite-*
+*.log
+
+# Compilación
+build/
+build-*/
+*.o
+*.so
+*.a
+moc_*.cpp
+qrc_*.cpp
+*.qmlc
+*.jsc
+.qmake.stash
+__pycache__/
+*.pyc
+.venv/
+venv/
+node_modules/
+dist/
+
+# Imágenes y volcados del teléfono
+*.img
+*.zip
+*.tar
+*.tar.*
+*.core
+
+# Restos de editores y herramientas del PC
+*.swp
+*~
+.DS_Store
+.idea/
+.vscode/
+.claude/

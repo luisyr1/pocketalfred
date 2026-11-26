@@ -1,0 +1,20 @@
+# Fragmento para ~/.hermes/config.yaml: registra el servidor MCP "fuentes" de pocketAlfred (stdio).
+# Lo añade instalar/11-fuentes.sh --registrar debajo de la clave mcp_servers: que ya exista, entre
+# las marcas "# pocketalfred: fuentes" y "# fin pocketalfred: fuentes", sin tocar el resto.
+#
+# Herramientas: mcp__fuentes__listar_fuentes, mcp__fuentes__novedades, mcp__fuentes__detalle.
+# Es la única vía por la que Alfred se entera de correo, mensajes y webs ajenas: devuelve solo lo
+# que el perfil "lector" (sin herramientas) extrajo y validó, nunca el texto original
+# (docs/FUENTES.md). Necesita el lector instalado (instalar/10-lector.sh).
+#
+# Tiempo: cada lectura nueva tarda unos 20 s; el servidor no empieza lecturas pasados 60 s de una
+# llamada y cada una tiene un tope de 230 s, por debajo de los 300 s que Hermes da por defecto a
+# una herramienta MCP (mcp_servers.<nombre>.timeout; visto en el código de Hermes v0.23.3).
+# Comprobar sin modelo:      hermes mcp test fuentes
+# Recargar en una sesión:    /reload-mcp
+mcp_servers:
+  fuentes:
+    command: "python3"
+    args: ["-I", "${userHome}/.local/lib/pocketalfred/nucleo/fuentes/servidor_fuentes.py"]
+    tools:
+      include: ["listar_fuentes", "novedades", "detalle"]

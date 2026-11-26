@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "tipo": "vuelo",
+  "titulo": "Vuelo a Oslo",
+  "creada": "2026-01-15T20:00:00+01:00",
+  "caduca": "2026-01-16T09:30:00+01:00",
+  "fijada": false,
+  "campos": {
+    "vuelo": "XX 1234",
+    "estado": "en hora",
+    "origen": "VIE",
+    "ciudadOrigen": "Viena",
+    "destino": "OSL",
+    "ciudadDestino": "Oslo",
+    "salida": "2026-01-16T07:05:00+01:00",
+    "llegada": "2026-01-16T09:20:00+01:00",
+    "embarque": "2026-01-16T06:35:00+01:00",
+    "terminal": "T3",
+    "puerta": "F21",
+    "asiento": "14C"
+  }
+}

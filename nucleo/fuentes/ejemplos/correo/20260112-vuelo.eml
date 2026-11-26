@@ -1,0 +1,20 @@
+From: =?utf-8?q?Aerol=C3=ADnea_Ejemplo?= <reservas@example.com>
+To: Persona <persona@example.com>
+Date: Mon, 12 Jan 2026 18:20:00 +0100
+Subject: =?utf-8?q?Confirmaci=C3=B3n_de_tu_reserva?=
+Message-ID: <reserva-0001@example.com>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Hola:
+
+Tu reserva está confirmada.
+
+Vuelo EX1234 AMS-DUB
+Salida: 2026-01-16T07:05:00+01:00 (Ámsterdam)
+Llegada: 2026-01-16T07:25:00+00:00 (Dublín, T1)
+
+Puedes facturar en línea desde 24 horas antes. Localizador: ZZZ000.
+
+Aerolínea Ejemplo

@@ -1,0 +1,27 @@
+# Teclado en pantalla (stevia) de la sesión pocketAlfred: el mismo programa
+# que mobi.phosh.OSK.service, con la distribución de sesion.conf (teclado.sh
+# le da un perfil de dconf propio; la del usuario en Phosh no cambia).
+# Sin sonido: teclado.sh la arranca en un bus D-Bus privado, sin feedbackd
+# (feedback-mudo.py contesta en su lugar), así que el nombre sm.puri.OSK0 está
+# en ese bus y no en el de la sesión: la unidad es Type=exec, no Type=dbus.
+
+[Unit]
+Description=pocketAlfred, teclado en pantalla (stevia)
+After=gnome-session-initialized.target
+PartOf=gnome-session-initialized.target
+CollectMode=inactive-or-failed
+
+[Service]
+Slice=session.slice
+Type=exec
+# Sin sonido (docs/SESION.md, «Sin sonido en la sesión»): los clientes de
+# PulseAudio, PipeWire, libcanberra y SDL de esta unidad y de sus hijos van a
+# servidores que no existen. No toca PipeWire ni nada global.
+Environment=PULSE_SERVER=unix:/nonexistent/pocketalfred-sin-sonido
+Environment=PIPEWIRE_REMOTE=/nonexistent/pocketalfred-sin-sonido
+Environment=CANBERRA_DRIVER=null
+Environment=SDL_AUDIODRIVER=dummy
+ExecStart=/bin/sh %h/.local/lib/pocketalfred/sesion/teclado.sh --ejecuta
+Restart=on-failure
+RestartSec=1s
+TimeoutStopSec=5

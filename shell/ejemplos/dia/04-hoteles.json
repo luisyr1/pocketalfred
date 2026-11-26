@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "hora": "2026-01-15T14:20:00+01:00",
+  "titulo": "Comparar hoteles en Valparaíso",
+  "detalle": "Tres opciones cerca del centro",
+  "origen": "agente",
+  "agente": "Viajes",
+  "estado": "en_curso",
+  "progreso": 40,
+  "creada": "2026-01-15T15:00:00+01:00"
+}

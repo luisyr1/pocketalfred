@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "tipo": "invitacion",
+  "titulo": "Revisión del plan de lanzamiento",
+  "creada": "2026-01-15T09:00:00+01:00",
+  "caduca": "2026-01-17T11:00:00+01:00",
+  "fijada": false,
+  "campos": {
+    "de": "Noa",
+    "inicio": "2026-01-17T10:00:00+01:00",
+    "fin": "2026-01-17T11:00:00+01:00",
+    "lugar": "Sala 2 · planta 3",
+    "choca": "Dentista 10:30"
+  }
+}

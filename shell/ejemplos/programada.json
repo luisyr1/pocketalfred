@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "tipo": "programada",
+  "titulo": "Anuncio del cambio de oficina",
+  "creada": "2026-01-15T09:00:00+01:00",
+  "caduca": "2026-01-15T15:00:00+01:00",
+  "fijada": false,
+  "campos": {
+    "asunto": "Anuncio del cambio de oficina",
+    "desde": "2026-01-15T13:00:00+01:00",
+    "borrador": "borrador al 80 %",
+    "progreso": 80,
+    "notas": ["Faltan las fotos del sitio nuevo", "Repasar las fechas de la mudanza"]
+  }
+}

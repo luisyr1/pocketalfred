@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "tipo": "aprobacion",
+  "titulo": "Hotel en Kioto",
+  "creada": "2026-01-15T09:00:00+01:00",
+  "caduca": "2026-01-15T21:00:00+01:00",
+  "fijada": false,
+  "campos": {
+    "importe": "238 €",
+    "detalle": "El agente de viaje espera tu OK",
+    "accion": "Aprobar"
+  }
+}

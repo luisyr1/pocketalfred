@@ -1,0 +1,18 @@
+# Excepciones de herramientas/comprobar-privacidad.sh.
+# Un valor exacto por línea, tal como lo detecta la regla (por ejemplo un UUID estándar o un correo
+# de ejemplo que no sea de example.com). Cada valor lleva encima un comentario con el motivo.
+# No vale para la lista personal de palabras prohibidas. Cualquier línea nueva aquí se revisa a mano
+# antes de publicar: es la forma más fácil de colar un dato personal.
+
+# Dirección USB de teléfono en otra subred, que usan algunos ports (el valor por defecto es
+# 172.16.42.1, en instalar/desde-ordenador.sh). Es una dirección privada de enlace USB, no
+# identifica a nadie.
+172.16.43.1
+# Coordenadas y tiempos de los toques de sesion/pruebas/guion-completo.sh (p. ej.
+# "toca 672 1900 672 700 600"): tres números de tres cifras que parecen un teléfono con espacios.
+672 700 600
+672 700 672
+672 600 400
+672 330 300
+# Correo de ejemplo usado en versiones anteriores de tests/t-privacidad.sh.
+1+alias@users.noreply.github.com

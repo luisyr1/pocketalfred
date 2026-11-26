@@ -1,0 +1,73 @@
+#!/bin/sh
+# Arranque de la sesión pocketAlfred (lo ejecuta greetd cuando se elige
+# "pocketAlfred" en la pantalla de acceso). Se instala en
+# /usr/local/bin/pocketalfred-session. Calcado de phosh-session:
+#
+#   phoc -S -C <phoc.ini> -E "gnome-session --session=pocketalfred"
+#
+# -S: phoc tapa la pantalla con su escudo hasta que el ayudante de la sesión
+# avisa de que el shell está listo, y vuelve a taparla si el shell se cae.
+#
+# Contador de fallos (~/.local/state/pocketalfred/fallos): una sesión que dura
+# menos de 60 s cuenta como fallo; una más larga lo pone a cero. Con 3 fallos
+# seguidos:
+#   - si hay una versión estable (~/.local/lib/pocketalfred/estable/lanzar.sh),
+#     la sesión arranca con ella;
+#   - si no, no arranca: sale enseguida, greetd vuelve a la pantalla de acceso
+#     y hay que elegir Phosh. El contador vuelve a cero, así que la siguiente
+#     vez que alguien elija pocketAlfred se intenta de nuevo.
+# Registro: journalctl -t pocketalfred
+set -u
+
+estado="${XDG_STATE_HOME:-$HOME/.local/state}/pocketalfred"
+(umask 077; mkdir -p "$estado")
+fallos=$(cat "$estado/fallos" 2>/dev/null || echo 0)
+case "$fallos" in ''|*[!0-9]*) fallos=0 ;; esac
+
+di() {
+    if command -v systemd-cat >/dev/null 2>&1; then echo "$*" | systemd-cat -t pocketalfred
+    else echo "pocketalfred: $*" >&2; fi
+}
+
+if [ "$fallos" -ge 3 ]; then
+    if [ -x "$HOME/.local/lib/pocketalfred/estable/lanzar.sh" ]; then
+        : > "$estado/usar-estable"
+        di "$fallos fallos seguidos: arranco la versión estable"
+    else
+        di "$fallos fallos seguidos y sin versión estable: no arranco. Elige Phosh en la pantalla de acceso."
+        echo 0 > "$estado/fallos"
+        exit 1
+    fi
+fi
+
+PHOC_INI=/usr/share/phosh/phoc.ini
+[ -f /etc/phosh/phoc.ini ] && PHOC_INI=/etc/phosh/phoc.ini
+
+# phrog ya pone XDG_CURRENT_DESKTOP con DesktopNames; por si se arranca a mano.
+export XDG_CURRENT_DESKTOP="${XDG_CURRENT_DESKTOP:-pocketAlfred}"
+export XDG_SESSION_DESKTOP="${XDG_SESSION_DESKTOP:-pocketalfred}"
+export XDG_SESSION_TYPE=wayland
+[ -n "${WLR_BACKENDS:-}" ] || WLR_BACKENDS=drm,libinput
+export WLR_BACKENDS
+
+dbus=""
+[ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ] || dbus="dbus-run-session --"
+cat=""
+command -v systemd-cat >/dev/null 2>&1 && cat="systemd-cat -t pocketalfred-phoc"
+
+di "arranco (fallos previos: $fallos)"
+inicio=$(date +%s)
+# shellcheck disable=SC2086
+$cat $dbus phoc -S -C "$PHOC_INI" -E "gnome-session --session=pocketalfred"
+codigo=$?
+duro=$(( $(date +%s) - inicio ))
+
+if [ "$duro" -lt 60 ]; then
+    echo $((fallos + 1)) > "$estado/fallos"
+    di "la sesión duró $duro s (código $codigo): cuenta como fallo ($((fallos + 1)))"
+else
+    echo 0 > "$estado/fallos"
+    rm -f "$estado/usar-estable"
+    di "la sesión duró $duro s (código $codigo)"
+fi
+exit "$codigo"

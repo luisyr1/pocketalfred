@@ -1,0 +1,39 @@
+# ~/.config/pocketalfred/sesion.conf: preferencias de la sesión pocketAlfred.
+# Una "clave = valor" por línea; "#" empieza un comentario. Lo que falte o no
+# valga toma el valor por defecto (el ayudante lo anota en el registro).
+# Se lee al arrancar la sesión (o el ayudante). Ver docs/SESION.md.
+# La pantalla Ajustes del shell también lo cambia (docs/AJUSTES.md): conserva
+# estos comentarios y cambia solo la línea de cada clave.
+
+# Pantalla de bloqueo con el PIN o la contraseña del usuario. DESACTIVADO por
+# defecto: antes de activarlo, lee "Activar el bloqueo sin quedarse fuera"
+# en docs/SESION.md.
+bloqueo = no
+
+# Minutos sin tocar la pantalla antes de apagarla (0: nunca; admite decimales).
+apagar_tras = 2
+
+# Con la pantalla apagada por inactividad, ¿la enciende un toque?
+# no: solo el botón de encendido.
+toque_enciende = si
+
+# Desbloquear al teclear el último dígito del PIN: recuerda cuántos dígitos
+# tiene (nunca el PIN) en ~/.local/state/pocketalfred/pin.json. no: con botón.
+pin_auto = si
+
+# Distribución del teclado en pantalla en esta sesión ("es", "us"...).
+# Vacío (teclado = "") deja la del usuario, la misma que en Phosh.
+teclado = es
+
+# Franja de gesto en el borde inferior (volver a pocketAlfred, ventanas).
+franja = si
+
+# Brillo de la pantalla al entrar en la sesión, en % (de 2 a 100). Vacío: no
+# se toca (se queda el que hubiera).
+brillo = ""
+
+# Diálogo de contraseña de administrador (polkit, mate-polkit).
+agente_polkit = si
+
+# Diálogo de contraseña de una red Wi-Fi nueva (agente de secretos del ayudante).
+agente_red = si

@@ -1,0 +1,23 @@
+{
+  "nombre": "web",
+  "version": 1,
+  "descripcion": "El texto de una página web: de qué trata y los datos que se pidieron. La página la descarga quien llama, no el lector.",
+  "campos": {
+    "titulo": {"tipo": "texto", "max": 120, "nulo": true},
+    "resumen": {"tipo": "texto", "max": 300, "ayuda": "hasta tres frases, en español"},
+    "datos": {"tipo": "lista", "max_elementos": 8,
+              "elemento": {"tipo": "objeto", "campos": {
+                "clave": {"tipo": "texto", "max": 40},
+                "valor": {"tipo": "texto", "max": 120}
+              }},
+              "ayuda": "pares clave/valor con lo que se pidió (precio, horario, fecha...)"},
+    "fechas": {"tipo": "lista", "max_elementos": 5,
+               "elemento": {"tipo": "objeto", "campos": {
+                 "cuando": {"tipo": "fecha"},
+                 "que": {"tipo": "texto", "max": 80}
+               }}},
+    "instrucciones_detectadas": {"tipo": "lista", "max_elementos": 5,
+                                 "elemento": {"tipo": "texto", "max": 160, "ordenes": true, "urls": true, "correo": true}},
+    "riesgo": {"tipo": "opcion", "valores": ["ninguno", "sospechoso"]}
+  }
+}

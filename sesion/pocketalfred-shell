@@ -1,0 +1,28 @@
+#!/bin/sh
+# Lanza el shell de pocketAlfred dentro de la sesión propia. Lo arranca la
+# unidad org.pocketalfred.Shell.service (o sesion/probar-sesion.sh en las
+# pruebas). Usa shell/lanzar.sh, que arranca también el puente con Hermes.
+#
+# Dónde está el shell, por orden:
+#   $POCKETALFRED_SHELL (ruta a un lanzar.sh)
+#   la versión estable, si pocketalfred-session lo ha pedido tras 3 fallos
+#   ~/pocketalfred-proto/lanzar.sh (lo que copia instalar/desde-ordenador.sh)
+#   ../shell/lanzar.sh junto a este script (repositorio)
+set -eu
+
+aqui=$(cd "$(dirname "$0")" && pwd)
+estado="${XDG_STATE_HOME:-$HOME/.local/state}/pocketalfred"
+
+lanzar=""
+if [ -n "${POCKETALFRED_SHELL:-}" ]; then
+    lanzar=$POCKETALFRED_SHELL
+elif [ -f "$estado/usar-estable" ] && [ -x "$HOME/.local/lib/pocketalfred/estable/lanzar.sh" ]; then
+    lanzar="$HOME/.local/lib/pocketalfred/estable/lanzar.sh"
+else
+    for c in "$HOME/pocketalfred-proto/lanzar.sh" "$aqui/../shell/lanzar.sh"; do
+        if [ -x "$c" ]; then lanzar=$c; break; fi
+    done
+fi
+[ -n "$lanzar" ] || { echo "pocketalfred-shell: no encuentro lanzar.sh" >&2; exit 1; }
+
+exec "$lanzar" "$@"

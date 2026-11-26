@@ -1,0 +1,14 @@
+# Servicio de usuario: recalcula las preferencias a partir de las señales de las tarjetas.
+# Una ejecución corta (aritmética, sin red ni modelo). Lo lanza el temporizador del mismo
+# nombre; también se puede lanzar a mano: systemctl --user start pocketalfred-preferencias.
+# Lo instala instalar/09-aprendizaje.sh en ~/.config/systemd/user/ (sin activarlo).
+[Unit]
+Description=pocketAlfred: resume las señales de las tarjetas en preferencias
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I %h/.local/lib/pocketalfred/nucleo/aprendizaje/resumir.py
+Nice=19
+IOSchedulingClass=idle
+UMask=0077
+NoNewPrivileges=yes

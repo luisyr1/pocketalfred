@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "hora": "2026-01-15T09:10:00+01:00",
+  "titulo": "Resumen del correo de la noche",
+  "detalle": "12 correos · 2 piden respuesta",
+  "origen": "agente",
+  "agente": "Lector",
+  "estado": "hecho",
+  "creada": "2026-01-15T15:00:00+01:00"
+}

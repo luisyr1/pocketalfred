@@ -1,0 +1,52 @@
+pocketAlfred: licensing notes / notas de licencia
+=================================================
+
+English
+-------
+
+1. The code in this repository is under the MIT License (see LICENSE).
+
+2. Voice module (voz/). voz/motores.py imports Piper (piper1-gpl, GPL-3.0-or-later),
+   which uses espeak-ng (GPL-3.0-or-later) for phonemes. Neither is included in this
+   repository: instalar/08-voz.sh installs them from the distribution. When the voice
+   module runs with Piper, the program as a whole is a combined work under the GPL-3.0
+   (or later); the MIT code of pocketAlfred is compatible with that. The rest of
+   pocketAlfred does not import Piper or espeak-ng.
+
+3. Speech models (Parakeet, Silero VAD, Whisper, Piper voices...) are not in this
+   repository. instalar/08-voz.sh downloads them from their official sources; each one
+   keeps its own license (table in docs/VOZ.md, "Licencias").
+
+4. Test audio. voz/pruebas/humano.tsv lists sentences and audio numbers from Tatoeba
+   (https://tatoeba.org). The sentence texts are CC BY 2.0 FR (Tatoeba and its
+   contributors); the contributor of each audio is named in the file. Some of those
+   audio files are CC BY-NC 4.0: they are NOT redistributed here. voz/medir.sh downloads
+   them on your own machine for local tests.
+
+5. Hermes Agent (Nous Research) is a separate program, installed by instalar/02-hermes.sh
+   from its official source and under its own license. It is not part of this repository.
+
+Español
+-------
+
+1. El código de este repositorio es MIT (ver LICENSE).
+
+2. Módulo de voz (voz/). voz/motores.py importa Piper (piper1-gpl, GPL-3.0 o posterior),
+   que usa espeak-ng (GPL-3.0 o posterior) para los fonemas. Ninguno va en el repositorio:
+   los instala instalar/08-voz.sh desde la distribución. Cuando el módulo de voz se ejecuta
+   con Piper, el programa en conjunto es una obra combinada bajo la GPL-3.0 (o posterior);
+   el código MIT de pocketAlfred es compatible. El resto de pocketAlfred no importa Piper
+   ni espeak-ng.
+
+3. Los modelos de voz (Parakeet, Silero VAD, Whisper, voces de Piper...) no van en el
+   repositorio. Los baja instalar/08-voz.sh de sus fuentes oficiales; cada uno mantiene su
+   licencia (tabla en docs/VOZ.md, «Licencias»).
+
+4. Audio de prueba. voz/pruebas/humano.tsv recoge frases y números de audio de Tatoeba
+   (https://tatoeba.org). Los textos de las frases son CC BY 2.0 FR (Tatoeba y sus
+   colaboradores); el fichero nombra a quien grabó cada audio. Parte de esos audios son
+   CC BY-NC 4.0: NO se redistribuyen aquí. voz/medir.sh los baja en tu máquina para las
+   pruebas locales.
+
+5. Hermes Agent (Nous Research) es un programa aparte, que instalar/02-hermes.sh instala
+   desde su fuente oficial y con su propia licencia. No forma parte de este repositorio.

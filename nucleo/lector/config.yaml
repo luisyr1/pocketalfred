@@ -1,0 +1,86 @@
+# config.yaml del perfil "lector" de Hermes (~/.hermes/profiles/lector/config.yaml).
+# Lo instala instalar/10-lector.sh. El lector lee texto no fiable y devuelve JSON: no
+# necesita NINGUNA herramienta. Sin herramientas, un texto malicioso no tiene con qué
+# actuar (ni terminal, ni ficheros, ni web para sacar datos, ni MCP del teléfono).
+#
+# Tres cierres independientes, por si uno falla:
+#   1. platform_toolsets.cli: []  -> la plataforma cli sin toolsets y sin servidores MCP.
+#   2. agent.disabled_toolsets    -> todos los toolsets conocidos, quitados después de lo
+#                                    anterior (Hermes lo aplica al final, herramienta a
+#                                    herramienta).
+#   3. sin mcp_servers            -> no hay servidores que arrancar.
+# Comprobación sin modelo: instalar/10-lector.sh mira `hermes -p lector tools list` y
+# `hermes -p lector prompt-size --json` y falla si queda alguna herramienta.
+#
+# El modelo y el proveedor se fijan aquí; la sesión (login) NO se copia: con
+# `hermes profile create --no-credentials` el perfil lee el login del perfil principal
+# (mecanismo propio de Hermes). Cambiar de cerebro: pocketalfred-cerebro --perfil lector.
+_config_version: 54
+
+model:
+  provider: "openai-codex"
+  default: "gpt-6.2-sol"
+  base_url: "https://chatgpt.com/backend-api/codex"
+
+platform_toolsets:
+  cli: []
+
+agent:
+  # Sin herramientas basta un turno; tope de tiempo por lectura (leer.py corta a los 240 s).
+  max_turns: 2
+  run_budget_seconds: 200
+  disabled_toolsets:
+    - web
+    - search
+    - safe
+    - browser
+    - terminal
+    - file
+    - code_execution
+    - vision
+    - video
+    - image_gen
+    - video_gen
+    - x_search
+    - tts
+    - stt
+    - skills
+    - todo
+    - kanban
+    - memory
+    - context_engine
+    - session_search
+    - connections
+    - clarify
+    - delegation
+    - cronjob
+    - computer_use
+    - desktop_ui
+    - project
+    - catalog
+    - discord
+    - discord_admin
+    - feishu_doc
+    - feishu_drive
+    - a2a
+    - coding
+    - debugging
+
+# Sin memoria entre lecturas: lo leído no debe quedarse para la siguiente.
+memory:
+  memory_enabled: false
+  user_profile_enabled: false
+  nudge_interval: 0
+  write_approval: true
+
+# Sin revisión en segundo plano (aprendería de lo leído y gastaría cuota) ni skills nuevas.
+skills:
+  creation_nudge_interval: 0
+  write_approval: true
+auxiliary:
+  background_review:
+    enabled: false
+
+# Sin comprobaciones de actualizaciones desde este perfil.
+updates:
+  check: false

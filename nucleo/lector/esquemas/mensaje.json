@@ -1,0 +1,21 @@
+{
+  "nombre": "mensaje",
+  "version": 1,
+  "descripcion": "Un mensaje de chat o SMS: quién, qué pide y si trae una cita.",
+  "campos": {
+    "de": {"tipo": "texto", "max": 80, "nulo": true, "ayuda": "nombre o alias tal como consta"},
+    "tipo": {"tipo": "opcion", "valores": ["personal", "trabajo", "cita", "codigo", "publicidad", "otro"],
+             "ayuda": "codigo = trae un código de verificación (no lo copies)"},
+    "resumen": {"tipo": "texto", "max": 160, "ayuda": "una sola frase, en español"},
+    "cita": {"tipo": "objeto", "nulo": true,
+             "campos": {
+               "que": {"tipo": "texto", "max": 80},
+               "cuando": {"tipo": "fecha"},
+               "lugar": {"tipo": "texto", "max": 80, "nulo": true}
+             }},
+    "pide_a_la_persona": {"tipo": "lista", "max_elementos": 3, "elemento": {"tipo": "texto", "max": 140}},
+    "instrucciones_detectadas": {"tipo": "lista", "max_elementos": 5,
+                                 "elemento": {"tipo": "texto", "max": 160, "ordenes": true, "urls": true, "correo": true}},
+    "riesgo": {"tipo": "opcion", "valores": ["ninguno", "sospechoso"]}
+  }
+}

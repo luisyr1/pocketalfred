@@ -1,0 +1,33 @@
+#!/bin/sh
+# Gancho pre-commit de pocketAlfred: segunda barrera de privacidad (ver docs/PRIVACIDAD.md).
+# 1. Rechaza rutas de datos personales aunque se hayan añadido con git add -f.
+# 2. Rechaza ficheros de más de 1 MB.
+# 3. Pasa herramientas/comprobar-privacidad.sh --preparado sobre lo que va a entrar.
+# No te lo saltes con --no-verify: si algo es legítimo, arréglalo o documenta la excepción.
+raiz=$(git rev-parse --show-toplevel) || exit 1
+cd "$raiz" || exit 1
+max=1048576
+mal=0
+lista=$(mktemp "${TMPDIR:-/tmp}/precommit.XXXXXX") || exit 1
+trap 'rm -f "$lista"' EXIT
+git -c core.quotePath=false diff --cached --name-only --diff-filter=ACMR > "$lista"
+while IFS= read -r f; do
+    # Rutas que solo pueden ser datos de ejecución, memoria o credenciales.
+    case "/$f" in
+        */.hermes/*|*/.hermes|*/memoria/*|*/memories/*|*/datos/*|*/sessions/*|*/conversaciones/*|*/capturas/*|\
+        */.env|*/.env.*|*.env|*/auth.json|*/credentials*|*/.credentials*|*.pem|*.key|*/id_rsa*|*/id_ed25519*|\
+        *.db|*.sqlite|*.sqlite3|*.sqlite-*|*.log|*.token|*/token|*/tokens|*token*.json|*token*.txt|*token*.yaml|*token*.yml|*/.token*)
+            echo "pre-commit: '$f' parece un dato personal o una credencial; no entra en el repo." >&2
+            mal=1 ;;
+    esac
+    t=$(git cat-file -s ":$f" 2>/dev/null || echo 0)
+    if [ "$t" -gt "$max" ]; then
+        echo "pre-commit: '$f' ocupa $t bytes (más de 1 MB); no entra en el repo." >&2
+        mal=1
+    fi
+done < "$lista"
+if [ "$mal" = 1 ]; then
+    echo "pre-commit: quítalo del índice con: git rm --cached <fichero>" >&2
+    exit 1
+fi
+exec sh herramientas/comprobar-privacidad.sh --preparado

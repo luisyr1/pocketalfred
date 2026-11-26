@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "tipo": "nota",
+  "titulo": "Comprar pilas para el mando",
+  "creada": "2026-01-15T09:00:00+01:00",
+  "caduca": "2026-01-15T13:00:00+01:00",
+  "fijada": false,
+  "campos": {
+    "texto": "Las AAA, dos paquetes.",
+    "donde": "tienda de la esquina"
+  }
+}

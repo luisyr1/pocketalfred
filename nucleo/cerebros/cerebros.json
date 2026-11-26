@@ -1,0 +1,111 @@
+{
+  "version": 1,
+  "nota": "Cerebros previstos para Alfred. Lo lee nucleo/cerebros/pocketalfred-cerebro. Una copia personal en ~/.config/pocketalfred/cerebros.json tiene prioridad. 'estado' describe lo comprobado en el teléfono de pruebas; la sesión real la consulta el script en cada uso. Los modelos son los del catálogo de Hermes en noviembre de 2026: confírmalos con /model tras iniciar sesión.",
+  "papeles": {
+    "principal": "El cerebro de Hermes con el que habla Alfred (model.provider y model.default).",
+    "constructor": "Agente de programación al que Hermes delega apps y widgets (un CLI, no un proveedor de Hermes).",
+    "lector": "Modelo para subagentes que leen contenido externo, en un perfil de Hermes sin herramientas de sistema ni de envío.",
+    "respaldo": "Entrada de fallback_providers: Hermes la usa si el principal falla por límite, caída o conexión."
+  },
+  "cerebros": [
+    {
+      "id": "chatgpt",
+      "nombre": "ChatGPT (suscripción, Codex)",
+      "tipo": "hermes",
+      "proveedor": "openai-codex",
+      "modelo": "gpt-6.2-sol",
+      "base_url": "https://chatgpt.com/backend-api/codex",
+      "sesion": "hermes auth add openai-codex",
+      "papeles": ["principal", "respaldo"],
+      "estado": "verificado: con sesión y como cerebro principal",
+      "notas": "Inicio de sesión por código de dispositivo. Cómo cuenta el uso contra el plan no está documentado."
+    },
+    {
+      "id": "chatgpt-astra",
+      "nombre": "ChatGPT, modelo Astra",
+      "tipo": "hermes",
+      "proveedor": "openai-codex",
+      "modelo": "gpt-6.2-astra",
+      "base_url": "https://chatgpt.com/backend-api/codex",
+      "sesion": "hermes auth add openai-codex",
+      "papeles": ["lector", "respaldo"],
+      "estado": "verificado el cambio de ida y vuelta; no se le ha hecho ninguna petición",
+      "notas": "La misma sesión que chatgpt. Sirve también para probar 'usar' sin tocar otra cuenta."
+    },
+    {
+      "id": "claude",
+      "nombre": "Claude (suscripción Max)",
+      "tipo": "hermes",
+      "proveedor": "anthropic",
+      "modelo": "claude-sonnet-5-5",
+      "sesion": "hermes auth add anthropic --type oauth",
+      "papeles": ["respaldo", "principal"],
+      "estado": "previsto: sin sesión",
+      "notas": "Según la documentación de Hermes, este camino solo gasta los créditos de uso extra comprados encima de Max, no la cuota incluida. Sin créditos extra, falla. Para gastar la cuota de Max, usar Claude Code como constructor."
+    },
+    {
+      "id": "grok",
+      "nombre": "Grok (SuperGrok o X Premium+)",
+      "tipo": "hermes",
+      "proveedor": "xai-oauth",
+      "modelo": "grok-4.7",
+      "sesion": "hermes auth add xai-oauth",
+      "papeles": ["respaldo", "lector"],
+      "estado": "previsto: sin sesión",
+      "notas": "Login por navegador. Un HTTP 403 tras iniciar sesión significa que el nivel de la suscripción no da acceso a la API (lo dice la documentación)."
+    },
+    {
+      "id": "gemini",
+      "nombre": "Gemini (clave de API)",
+      "tipo": "hermes",
+      "proveedor": "gemini",
+      "modelo": "gemini-3.8-flash",
+      "sesion": "hermes auth add gemini --type api-key",
+      "papeles": ["lector"],
+      "estado": "previsto: sin sesión; la suscripción de consumo no sirve",
+      "notas": "Hermes no admite iniciar sesión con Google AI Pro o Ultra: solo clave de API de AI Studio (con su propia facturación) o Vertex AI."
+    },
+    {
+      "id": "openrouter",
+      "nombre": "OpenRouter",
+      "tipo": "hermes",
+      "proveedor": "openrouter",
+      "modelo": "anthropic/claude-sonnet-5-5",
+      "sesion": "hermes auth add openrouter --type oauth",
+      "papeles": ["respaldo", "lector"],
+      "estado": "previsto: sin sesión ni saldo",
+      "notas": "Pago por uso. Cualquier modelo del catálogo de OpenRouter cabe aquí cambiando 'modelo'."
+    },
+    {
+      "id": "claude-code",
+      "nombre": "Claude Code (CLI)",
+      "tipo": "cli",
+      "comando": "claude",
+      "sesion": "claude auth login",
+      "comprobar": ["claude", "auth", "status", "--text"],
+      "papeles": ["constructor"],
+      "estado": "verificado: instalado a nivel de usuario y arranca; sin sesión",
+      "notas": "Usa la cuota de la suscripción Max. Hermes lo llama con su skill incluida claude-code (modo -p)."
+    },
+    {
+      "id": "codex-cli",
+      "nombre": "Codex CLI",
+      "tipo": "cli",
+      "comando": "codex",
+      "sesion": "codex login",
+      "papeles": ["constructor"],
+      "estado": "previsto: no instalado",
+      "notas": "Hay binario aarch64 musl publicado. Hermes ya habla con ChatGPT sin él; solo haría falta como segundo constructor."
+    },
+    {
+      "id": "grok-cli",
+      "nombre": "Grok Build CLI",
+      "tipo": "cli",
+      "comando": "grok",
+      "sesion": "grok login",
+      "papeles": ["constructor"],
+      "estado": "previsto: no instalado",
+      "notas": "Skill opcional de Hermes 'grok'. Instalación por npm; no verificado en musl aarch64."
+    }
+  ]
+}

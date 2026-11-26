@@ -1,0 +1,15 @@
+# Fragmento para ~/.hermes/config.yaml: registra el servidor MCP "preferencias" de pocketAlfred
+# (stdio, solo lectura). Lo añade instalar/09-aprendizaje.sh --registrar debajo de la clave
+# mcp_servers: que ya exista, entre las marcas "# pocketalfred: preferencias" y
+# "# fin pocketalfred: preferencias", sin tocar el resto del fichero (ni el servidor telefono).
+#
+# La herramienta se ve como mcp__preferencias__preferencias. Va en un servidor aparte del
+# "telefono" para poder quitarla sola y porque es de solo lectura.
+# Comprobar sin modelo:      hermes mcp test preferencias
+# Recargar en una sesión:    /reload-mcp
+mcp_servers:
+  preferencias:
+    command: "python3"
+    args: ["-I", "${userHome}/.local/lib/pocketalfred/nucleo/aprendizaje/servidor_preferencias.py"]
+    tools:
+      include: ["preferencias"]

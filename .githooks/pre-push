@@ -1,0 +1,39 @@
+#!/bin/sh
+# Gancho pre-push de pocketAlfred: tercera barrera de privacidad (ver docs/PRIVACIDAD.md).
+#
+# Dos remotos:
+#   privado  repositorio privado de desarrollo (su URL termina en "-dev", p. ej. pocketalfred-dev)
+#   publico  repositorio público (pocketalfred)
+# Al privado se empuja sin más freno que la comprobación. Al público, solo tras una auditoría
+# humana, que quien audita indica con
+#   POCKETALFRED_AUDITADO=1 git push publico ...
+# Cuenta como público todo remoto que se llame "publico" o cuya URL NO termine en "-dev"
+# (o "-dev.git"): ante la duda, se trata como público.
+# En los dos casos se pasa herramientas/comprobar-privacidad.sh --todo sobre el árbol y todo el
+# historial (contenido, rutas, autores, fechas, mensajes y referencias).
+nombre=${1:-}
+url=${2:-}
+
+limpia=${url%/}; limpia=${limpia%.git}
+case $limpia in
+    *-dev) privado=1 ;;
+    *) privado=0 ;;
+esac
+[ "$nombre" = publico ] && privado=0
+
+if [ "$privado" = 0 ] && [ "${POCKETALFRED_AUDITADO:-}" != 1 ]; then
+    cat >&2 <<FIN
+pre-push: NO SE EMPUJA a '$nombre'. Es el remoto público (o no parece el privado de desarrollo,
+cuya URL termina en -dev), y pocketAlfred exige una auditoría humana antes de publicar.
+  1. Revisa a mano lo que vas a publicar: git log -p publico/main..HEAD (o todo el historial si
+     es la primera vez), los ficheros nuevos y cualquier cambio en
+     herramientas/privacidad-permitido.txt.
+  2. Ejecuta: sh herramientas/comprobar-privacidad.sh --todo
+  3. Si todo está bien: POCKETALFRED_AUDITADO=1 git push publico ...
+El trabajo diario va al remoto privado (git push privado ...), que no pide esta variable.
+Los agentes nunca hacen push; si eres un agente, para aquí y avisa a la persona dueña.
+FIN
+    exit 1
+fi
+raiz=$(git rev-parse --show-toplevel) || exit 1
+exec sh "$raiz/herramientas/comprobar-privacidad.sh" --todo "$raiz"

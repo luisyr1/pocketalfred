@@ -1,0 +1,22 @@
+From: Mensajeria Ejemplo <avisos@example.org>
+To: Persona <persona@example.com>
+Date: Thu, 15 Jan 2026 08:02:00 +0100
+Subject: Tu paquete llega hoy
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="limite-0003"
+
+--limite-0003
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: 8bit
+
+Tu paquete está en reparto. Franja prevista: 2026-01-15T17:00:00+01:00 a 2026-01-15T19:00:00+01:00.
+Si no vas a estar, puedes cambiar la entrega desde la web de la mensajería.
+
+--limite-0003
+Content-Type: application/pdf
+Content-Disposition: attachment; filename="albaran.pdf"
+Content-Transfer-Encoding: base64
+
+JVBERi0xLjQKJcOkw7zDtsOfCjEgMCBvYmoKPDwvVHlwZS9DYXRhbG9nPj4KZW5kb2JqCnRyYWlsZXIKPDwvUm9vdCAxIDAgUj4+CiUlRU9GCg==
+
+--limite-0003--

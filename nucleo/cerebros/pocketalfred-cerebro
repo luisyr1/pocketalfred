@@ -1,0 +1,408 @@
+#!/usr/bin/env python3
+"""Cambia el cerebro principal de Hermes (proveedor y modelo) sin el selector interactivo.
+
+    pocketalfred-cerebro listar [--sin-sesion]   cerebros declarados, papel y si hay sesión
+    pocketalfred-cerebro listar --json           lo mismo en JSON, solo los cerebros de Hermes
+                                                 (lo usa la bienvenida del shell)
+    pocketalfred-cerebro actual                  proveedor y modelo que usa Hermes ahora
+    pocketalfred-cerebro usar <id>               pasa a ese cerebro (guarda el anterior)
+    pocketalfred-cerebro volver                  vuelve al cerebro guardado antes del último cambio
+
+Opciones: --perfil <nombre> (perfil de Hermes, como `hermes -p`), --cerebros <fichero.json>.
+
+No inicia ni cierra sesiones: si un cerebro no tiene sesión, lo dice y enseña el comando que debe
+ejecutar la persona dueña. Escribe a través de `hermes config set/unset` (el camino que mantiene
+Hermes) y guarda antes una copia de config.yaml y los valores anteriores en
+$XDG_DATA_HOME/pocketalfred/cerebros/ (700/600). Nunca lee .env, auth.json ni otras credenciales.
+
+Ojo: `hermes config set` reescribe config.yaml y quita los comentarios de plantilla; los valores
+se conservan. La copia de respaldo guarda el fichero tal como estaba, y `volver` la repone
+entera si sus datos son exactamente los de ahora (así vuelven también los comentarios).
+
+Solo biblioteca estándar.
+"""
+import datetime as dt
+import fcntl
+import json
+import os
+import shutil
+import subprocess
+import sys
+
+AQUI = os.path.dirname(os.path.realpath(__file__))
+MAX_RESPALDOS = 10
+
+
+def error(msg, codigo=1):
+    print(f"pocketalfred-cerebro: {msg}", file=sys.stderr)
+    sys.exit(codigo)
+
+
+def ruta_datos():
+    base = os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")
+    if not os.path.isabs(base):
+        base = os.path.expanduser("~/.local/share")
+    return os.path.join(base, "pocketalfred", "cerebros")
+
+
+def ruta_cerebros(explicita=None):
+    candidatas = [explicita, os.environ.get("POCKETALFRED_CEREBROS")]
+    conf = os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config")
+    candidatas += [os.path.join(conf, "pocketalfred", "cerebros.json"),
+                   os.path.join(AQUI, "cerebros.json")]
+    for c in candidatas:
+        if c and os.path.isfile(c):
+            return c
+    error("no encuentro cerebros.json")
+
+
+def carga_cerebros(ruta):
+    try:
+        with open(ruta, encoding="utf-8") as f:
+            datos = json.load(f)
+    except (OSError, json.JSONDecodeError) as e:
+        error(f"no puedo leer {ruta}: {e}")
+    lista = datos.get("cerebros") if isinstance(datos, dict) else None
+    if not isinstance(lista, list):
+        error(f"{ruta}: falta la lista 'cerebros'")
+    vistos = set()
+    for c in lista:
+        if not isinstance(c, dict) or not c.get("id") or c.get("tipo") not in ("hermes", "cli"):
+            error(f"{ruta}: cada cerebro necesita 'id' y 'tipo' (hermes o cli)")
+        if c["id"] in vistos:
+            error(f"{ruta}: id repetido: {c['id']}")
+        vistos.add(c["id"])
+        if c["tipo"] == "hermes" and not (c.get("proveedor") and c.get("modelo")):
+            error(f"{ruta}: el cerebro {c['id']} necesita 'proveedor' y 'modelo'")
+    return lista
+
+
+class Hermes:
+    def __init__(self, perfil=None):
+        binario = os.environ.get("HERMES_BIN") or shutil.which("hermes")
+        if not binario:
+            local = os.path.expanduser("~/.local/bin/hermes")
+            binario = local if os.access(local, os.X_OK) else None
+        if not binario:
+            error("no encuentro el comando hermes (¿está ~/.local/bin en el PATH?)")
+        self.base = [binario] + (["-p", perfil] if perfil else [])
+
+    def ejecuta(self, *args, timeout=60):
+        try:
+            r = subprocess.run(self.base + list(args), stdin=subprocess.DEVNULL,
+                               capture_output=True, text=True, timeout=timeout)
+        except subprocess.TimeoutExpired:
+            error(f"hermes {' '.join(args)}: no respondió en {timeout} s")
+        return r
+
+    def modelo(self):
+        r = self.ejecuta("config", "get", "model", "--json")
+        if r.returncode != 0:
+            error("no pude leer model de la configuración de Hermes")
+        try:
+            v = json.loads(r.stdout.strip().splitlines()[-1])
+        except (json.JSONDecodeError, IndexError):
+            error("respuesta inesperada de `hermes config get model --json`")
+        if isinstance(v, str):          # forma corta: model: "nombre"
+            v = {"default": v}
+        return {"provider": v.get("provider") or "", "default": v.get("default") or v.get("model") or "",
+                "base_url": v.get("base_url") or ""}
+
+    def ruta_config(self):
+        r = self.ejecuta("config", "path")
+        ruta = r.stdout.strip().splitlines()[-1] if r.returncode == 0 and r.stdout.strip() else ""
+        return ruta if os.path.isfile(ruta) else None
+
+    def sesion(self, proveedor):
+        """True con sesión, False sin ella, None si no se sabe. Solo mira la primera línea."""
+        r = self.ejecuta("auth", "status", proveedor, timeout=30)
+        primera = (r.stdout.strip().splitlines() or [""])[0].lower()
+        if "logged out" in primera or "not logged" in primera:
+            return False
+        if "logged in" in primera:
+            return True
+        return None
+
+    def pon(self, clave, valor):
+        r = self.ejecuta("config", "set", clave, valor)
+        if r.returncode != 0:
+            raise RuntimeError(f"hermes config set {clave} falló")
+
+    def quita(self, clave):
+        self.ejecuta("config", "unset", clave)   # falla si no existe: da igual
+
+
+def sesion_cli(c):
+    comando = c.get("comando") or c["id"]
+    binario = shutil.which(comando) or (
+        os.path.expanduser(f"~/.local/bin/{comando}")
+        if os.access(os.path.expanduser(f"~/.local/bin/{comando}"), os.X_OK) else None)
+    if not binario:
+        return "no instalado"
+    comprobar = c.get("comprobar")
+    if not comprobar:
+        return "instalado"
+    try:
+        r = subprocess.run([binario] + comprobar[1:], stdin=subprocess.DEVNULL,
+                           capture_output=True, text=True, timeout=30)
+    except (subprocess.TimeoutExpired, OSError):
+        return "instalado, sesión desconocida"
+    texto = (r.stdout + r.stderr).lower()
+    if "not logged in" in texto or "logged out" in texto:
+        return "instalado, sin sesión"
+    return "instalado, con sesión" if r.returncode == 0 else "instalado, sesión desconocida"
+
+
+def coincide(c, m):
+    return c["tipo"] == "hermes" and c["proveedor"] == m["provider"] and c["modelo"] == m["default"]
+
+
+def describe(m):
+    texto = f"proveedor {m['provider'] or '(sin fijar)'}, modelo {m['default'] or '(sin fijar)'}"
+    return texto + (f", base_url {m['base_url']}" if m["base_url"] else "")
+
+
+# --- estado guardado ---------------------------------------------------------
+
+def prepara_datos():
+    d = ruta_datos()
+    os.makedirs(os.path.join(d, "respaldos"), mode=0o700, exist_ok=True)
+    os.chmod(d, 0o700)
+    os.chmod(os.path.join(d, "respaldos"), 0o700)
+    return d
+
+
+def escribe_json(ruta, valor):
+    tmp = ruta + ".tmp"
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        json.dump(valor, f, ensure_ascii=False, indent=2)
+        f.write("\n")
+    os.replace(tmp, ruta)
+
+
+def respalda_config(hermes, d, ahora):
+    ruta = hermes.ruta_config()
+    if not ruta:
+        return None
+    destino = os.path.join(d, "respaldos", f"config-{ahora}.yaml")
+    fd = os.open(destino, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with open(ruta, "rb") as orig, os.fdopen(fd, "wb") as copia:
+        shutil.copyfileobj(orig, copia)
+    viejos = sorted(n for n in os.listdir(os.path.join(d, "respaldos")) if n.startswith("config-"))
+    for n in viejos[:-MAX_RESPALDOS]:
+        os.unlink(os.path.join(d, "respaldos", n))
+    return destino
+
+
+def aplica(hermes, destino, actual):
+    """Escribe proveedor, modelo y base_url. Primero el proveedor: al cambiarlo, Hermes borra el
+    base_url del proveedor anterior."""
+    if destino["provider"] != actual["provider"]:
+        hermes.pon("model.provider", destino["provider"])
+    if destino["default"] != actual["default"]:
+        hermes.pon("model.default", destino["default"])
+    queda = hermes.modelo()
+    if destino["base_url"] and queda["base_url"] != destino["base_url"]:
+        hermes.pon("model.base_url", destino["base_url"])
+    elif not destino["base_url"] and queda["base_url"] and destino["provider"] != actual["provider"]:
+        hermes.quita("model.base_url")
+    return hermes.modelo()
+
+
+def cambia(hermes, destino, motivo, etiqueta):
+    d = prepara_datos()
+    with open(os.path.join(d, ".cerrojo"), "w") as cerrojo:
+        fcntl.flock(cerrojo, fcntl.LOCK_EX)
+        actual = hermes.modelo()
+        if (actual["provider"], actual["default"]) == (destino["provider"], destino["default"]) and \
+                (not destino["base_url"] or actual["base_url"] == destino["base_url"]):
+            print(f"Ya está en {etiqueta}: {describe(actual)}")
+            return 0
+        ahora = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        copia = respalda_config(hermes, d, ahora)
+        escribe_json(os.path.join(d, "anterior.json"), {"guardado": ahora, "modelo": actual})
+        try:
+            queda = aplica(hermes, destino, actual)
+        except RuntimeError as e:
+            queda = None
+            fallo = str(e)
+        if queda is None or queda["provider"] != destino["provider"] or queda["default"] != destino["default"]:
+            try:
+                aplica(hermes, actual, hermes.modelo())
+            except RuntimeError:
+                pass
+            print(f"No se pudo cambiar ({fallo if queda is None else 'Hermes no guardó el valor'}). "
+                  f"Se intentó volver a: {describe(actual)}", file=sys.stderr)
+            if copia:
+                print(f"Copia de config.yaml de antes del cambio: {copia}", file=sys.stderr)
+            return 1
+        with open(os.path.join(d, "historial.jsonl"), "a", encoding="utf-8") as h:
+            os.chmod(h.name, 0o600)
+            h.write(json.dumps({"fecha": ahora, "motivo": motivo, "de": actual, "a": queda},
+                               ensure_ascii=False) + "\n")
+    print(f"Antes: {describe(actual)}")
+    print(f"Ahora: {describe(queda)}  ({etiqueta})")
+    print("Las sesiones ya abiertas siguen con el anterior; las nuevas usan este. "
+          "Para deshacer: pocketalfred-cerebro volver")
+    return 0
+
+
+# --- órdenes ----------------------------------------------------------------
+
+def orden_listar(hermes, cerebros, sin_sesion):
+    m = hermes.modelo()
+    cache = {}
+    for c in cerebros:
+        marca = "*" if coincide(c, m) else " "
+        if c["tipo"] == "hermes":
+            que = f"{c['proveedor']} / {c['modelo']}"
+            if sin_sesion:
+                ses = "-"
+            else:
+                if c["proveedor"] not in cache:
+                    cache[c["proveedor"]] = hermes.sesion(c["proveedor"])
+                ses = {True: "con sesión", False: "sin sesión", None: "sesión desconocida"}[cache[c["proveedor"]]]
+        else:
+            que = f"CLI {c.get('comando') or c['id']}"
+            ses = "-" if sin_sesion else sesion_cli(c)
+        print(f"{marca} {c['id']:<14} {que:<40} {','.join(c.get('papeles', [])):<22} {ses}")
+    print("\n* = cerebro principal actual. Detalles y estado en cerebros.json.")
+    return 0
+
+
+def orden_listar_json(hermes, cerebros):
+    """Cerebros de Hermes con su sesión, en JSON (una línea). Para la bienvenida del shell
+    (docs/ONBOARDING.md). No mira los CLI: no son cerebro principal y comprobarlos ejecuta
+    otros programas. La sesión sale de `hermes auth status`, como en listar."""
+    m = hermes.modelo()
+    cache = {}
+    salida = []
+    for c in cerebros:
+        if c["tipo"] != "hermes":
+            continue
+        if c["proveedor"] not in cache:
+            cache[c["proveedor"]] = hermes.sesion(c["proveedor"])
+        salida.append({
+            "id": c["id"], "nombre": c.get("nombre") or c["id"], "proveedor": c["proveedor"],
+            "modelo": c["modelo"], "papeles": c.get("papeles", []),
+            "sesion": {True: "con", False: "sin", None: "desconocida"}[cache[c["proveedor"]]],
+            "orden_sesion": c.get("sesion") or "hermes model",
+            "actual": coincide(c, m),
+        })
+    print(json.dumps({"version": 1, "cerebros": salida}, ensure_ascii=False))
+    return 0
+
+
+def orden_actual(hermes, cerebros):
+    m = hermes.modelo()
+    ids = [c["id"] for c in cerebros if coincide(c, m)]
+    print(describe(m))
+    print(f"cerebro: {', '.join(ids) if ids else '(ninguno de cerebros.json)'}")
+    return 0
+
+
+def orden_usar(hermes, cerebros, ident):
+    c = next((x for x in cerebros if x["id"] == ident), None)
+    if c is None:
+        error(f"no hay ningún cerebro '{ident}'. Mira: pocketalfred-cerebro listar", 2)
+    if c["tipo"] != "hermes":
+        error(f"'{ident}' es un CLI ({c.get('papeles')}), no un cerebro de Hermes: no se elige aquí. "
+              "Hermes lo llama como constructor.", 2)
+    ses = hermes.sesion(c["proveedor"])
+    if ses is False:
+        print(f"'{ident}' no tiene sesión iniciada en Hermes. No cambio nada.\n"
+              f"Para iniciarla, la persona dueña ejecuta en el teléfono:\n    {c.get('sesion') or 'hermes model'}",
+              file=sys.stderr)
+        return 3
+    if ses is None:
+        print(f"Aviso: no sé si '{c['proveedor']}' tiene sesión; sigo.", file=sys.stderr)
+    destino = {"provider": c["proveedor"], "default": c["modelo"], "base_url": c.get("base_url") or ""}
+    return cambia(hermes, destino, f"usar {ident}", ident)
+
+
+def orden_volver(hermes):
+    ruta = os.path.join(ruta_datos(), "anterior.json")
+    try:
+        with open(ruta, encoding="utf-8") as f:
+            anterior = json.load(f)["modelo"]
+    except (OSError, KeyError, json.JSONDecodeError):
+        error("no hay ningún cambio anterior guardado")
+    try:
+        guardado = json.load(open(ruta, encoding="utf-8")).get("guardado", "")
+    except (OSError, json.JSONDecodeError):
+        guardado = ""
+    destino = {k: anterior.get(k) or "" for k in ("provider", "default", "base_url")}
+    if not destino["provider"] or not destino["default"]:
+        error("el cambio guardado está incompleto; no toco nada")
+    codigo = cambia(hermes, destino, "volver", "el anterior")
+    if codigo == 0 and guardado:
+        recupera_comentarios(hermes, os.path.join(ruta_datos(), "respaldos", f"config-{guardado}.yaml"))
+    return codigo
+
+
+def lineas_con_datos(ruta):
+    with open(ruta, encoding="utf-8", errors="replace") as f:
+        return [l.rstrip("\n") for l in f if l.strip() and not l.lstrip().startswith("#")]
+
+
+def recupera_comentarios(hermes, respaldo):
+    """`hermes config set` quita los comentarios. Si el fichero de antes del cambio tiene
+    exactamente los mismos datos que el actual, se vuelve a poner tal cual (atómico, 600)."""
+    ruta = hermes.ruta_config()
+    if not ruta or not os.path.isfile(respaldo):
+        return
+    if lineas_con_datos(respaldo) != lineas_con_datos(ruta):
+        return   # algo más ha cambiado entretanto: se deja lo que escribió Hermes
+    tmp = ruta + ".pocketalfred.tmp"
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with open(respaldo, "rb") as orig, os.fdopen(fd, "wb") as dst:
+        shutil.copyfileobj(orig, dst)
+    os.replace(tmp, ruta)
+    print("config.yaml ha vuelto a quedar como estaba antes del cambio, comentarios incluidos.")
+
+
+def main(argv):
+    perfil = ruta = None
+    resto = []
+    i = 0
+    while i < len(argv):
+        a = argv[i]
+        if a in ("--perfil", "--cerebros"):
+            if i + 1 >= len(argv):
+                error(f"{a} necesita un valor", 2)
+            if a == "--perfil":
+                perfil = argv[i + 1]
+            else:
+                ruta = argv[i + 1]
+            i += 2
+            continue
+        if a in ("-h", "--help"):
+            print(__doc__.strip())
+            return 0
+        resto.append(a)
+        i += 1
+    if not resto:
+        print(__doc__.strip())
+        return 2
+    orden, args = resto[0], resto[1:]
+    cerebros = carga_cerebros(ruta_cerebros(ruta))
+    hermes = Hermes(perfil)
+    if orden == "listar":
+        if "--json" in args:
+            return orden_listar_json(hermes, cerebros)
+        return orden_listar(hermes, cerebros, "--sin-sesion" in args)
+    if orden == "actual":
+        return orden_actual(hermes, cerebros)
+    if orden == "usar":
+        if len(args) != 1:
+            error("uso: pocketalfred-cerebro usar <id>", 2)
+        return orden_usar(hermes, cerebros, args[0])
+    if orden == "volver":
+        return orden_volver(hermes)
+    error(f"orden desconocida: {orden}", 2)
+
+
+if __name__ == "__main__":
+    os.umask(0o077)
+    sys.exit(main(sys.argv[1:]))

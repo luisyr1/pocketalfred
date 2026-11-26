@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "hora": "2026-01-15T11:00:00+01:00",
+  "titulo": "Llamada con el estudio",
+  "detalle": "Videollamada",
+  "origen": "yo",
+  "estado": "hecho",
+  "creada": "2026-01-15T15:00:00+01:00"
+}

@@ -1,0 +1,17 @@
+De: Aerolínea Ejemplo <reservas@example.com>
+Para: persona@example.com
+Fecha: Mon, 12 Jan 2026 18:20:00 +0100
+Asunto: Confirmación de tu reserva XK7Q2P
+
+Hola:
+
+Tu vuelo está confirmado.
+
+Vuelo EX1234  Ámsterdam (AMS) -> Dublín (DUB)
+Salida: viernes 16 de enero de 2026, 07:05 (hora de Ámsterdam)
+Llegada: 07:25 (hora de Dublín)
+Asiento: 14C
+
+Puedes facturar en línea desde 24 horas antes de la salida.
+
+Gracias por volar con nosotros.
